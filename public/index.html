@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgencyForge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg0:#0f0f0f; --bg1:#1a1a1a; --bg2:#232323; --bg3:#2c2c2c;
+  --line:#333; --line2:#3d3d3d;
+  --tx:#e8e6e1; --tx2:#a3a09a; --tx3:#6f6c66;
+  --amber:#f0a52e; --amber-dim:#8a6320; --amber-bg:rgba(240,165,46,.08);
+  --green:#4fb56a; --red:#d9534f; --blue:#5b9bd5;
+  --mono:'IBM Plex Mono',monospace; --sans:'IBM Plex Sans',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg0);color:var(--tx);font-family:var(--sans);font-size:13px;line-height:1.45}
+button{font-family:var(--mono);font-size:11px;background:var(--bg2);color:var(--tx);border:1px solid var(--line2);padding:5px 10px;cursor:pointer;border-radius:2px;letter-spacing:.02em}
+button:hover{border-color:var(--amber);color:var(--amber)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:1px solid var(--amber);outline-offset:1px}
+button.primary{background:var(--amber);color:#111;border-color:var(--amber);font-weight:600}
+button.primary:hover{background:#ffb84d;color:#111}
+button.danger{border-color:var(--red);color:var(--red)}
+button.ghost{background:transparent;border-color:transparent;color:var(--tx2)}
+button.ghost:hover{color:var(--amber);border-color:transparent}
+button:disabled{opacity:.4;cursor:not-allowed}
+input,select,textarea{font-family:var(--mono);font-size:12px;background:var(--bg0);color:var(--tx);border:1px solid var(--line2);padding:5px 8px;border-radius:2px;width:100%}
+textarea{resize:vertical;min-height:60px;line-height:1.5}
+label{display:block;font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--tx3);margin:8px 0 3px}
+h2{font-size:15px;font-weight:600;letter-spacing:.01em}
+h3{font-size:12px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--tx2);font-weight:500}
+.mono{font-family:var(--mono)}
+.amber{color:var(--amber)} .green{color:var(--green)} .red{color:var(--red)} .dim{color:var(--tx3)}
+.small{font-size:11px} .tiny{font-size:10px}
+
+/* ---- topbar ---- */
+#topbar{display:flex;align-items:center;gap:14px;padding:0 14px;height:46px;background:var(--bg1);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:50}
+#logo{font-family:var(--mono);font-weight:600;font-size:14px;letter-spacing:.04em}
+#logo b{color:var(--amber);font-weight:600}
+#tabs{display:flex;gap:2px;flex:1}
+#tabs button{background:transparent;border:none;border-bottom:2px solid transparent;border-radius:0;padding:13px 11px;font-size:11px;color:var(--tx2)}
+#tabs button:hover{color:var(--tx)}
+#tabs button.on{color:var(--amber);border-bottom-color:var(--amber)}
+#fxbox{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11px;color:var(--tx2)}
+#fxbox input{width:62px;padding:3px 6px;text-align:right}
+#modebadge{font-family:var(--mono);font-size:10px;padding:3px 8px;border:1px solid var(--line2);border-radius:2px;letter-spacing:.06em}
+#modebadge.railway{color:var(--green);border-color:var(--green)}
+#modebadge.preview{color:var(--amber);border-color:var(--amber-dim)}
+#savedot{font-size:10px;font-family:var(--mono);color:var(--tx3)}
+
+/* ---- layout ---- */
+main{padding:14px;max-width:1600px;margin:0 auto}
+.view{display:none}
+.view.on{display:block}
+.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.toolbar .spacer{flex:1}
+.card{background:var(--bg1);border:1px solid var(--line);border-radius:3px;padding:12px}
+.grid{display:grid;gap:10px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--tx3);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line2)}
+td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:hover td{background:var(--bg2)}
+.banner{background:var(--amber-bg);border:1px solid var(--amber-dim);color:var(--amber);font-family:var(--mono);font-size:11px;padding:7px 10px;border-radius:2px;margin:8px 0}
+.banner.err{border-color:var(--red);color:var(--red);background:rgba(217,83,79,.07)}
+.pill{display:inline-block;font-family:var(--mono);font-size:10px;padding:1px 7px;border:1px solid var(--line2);border-radius:10px;color:var(--tx2);letter-spacing:.03em}
+.pill.hot{border-color:var(--amber);color:var(--amber)}
+.pill.ok{border-color:var(--green);color:var(--green)}
+.pill.bad{border-color:var(--red);color:var(--red)}
+
+/* ---- kanban ---- */
+#kanban{display:grid;grid-template-columns:repeat(8,minmax(170px,1fr));gap:8px;overflow-x:auto;align-items:start}
+.kcol{background:var(--bg1);border:1px solid var(--line);border-radius:3px;min-height:120px;padding:8px}
+.kcol.dragover{border-color:var(--amber)}
+.kcol h4{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--tx2);display:flex;justify-content:space-between;margin-bottom:8px}
+.kcard{background:var(--bg2);border:1px solid var(--line2);border-radius:2px;padding:7px 8px;margin-bottom:6px;cursor:pointer}
+.kcard:hover{border-color:var(--amber)}
+.kcard .nm{font-weight:600;font-size:12px;margin-bottom:2px}
+.kcard .meta{font-family:var(--mono);font-size:10px;color:var(--tx3);display:flex;gap:6px;flex-wrap:wrap}
+.kcard.kill{border-left:2px solid var(--red)}
+.kcard.gated{border-left:2px solid var(--amber-dim)}
+
+/* ---- drawer ---- */
+#drawerwrap{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100;display:none}
+#drawerwrap.on{display:block}
+#drawer{position:absolute;right:0;top:0;bottom:0;width:min(760px,95vw);background:var(--bg1);border-left:1px solid var(--line2);overflow-y:auto;padding:16px}
+#drawer .dtabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:12px 0}
+#drawer .dtabs button{background:transparent;border:none;border-bottom:2px solid transparent;border-radius:0;padding:8px 10px;color:var(--tx2)}
+#drawer .dtabs button.on{color:var(--amber);border-bottom-color:var(--amber)}
+.dsec{display:none}.dsec.on{display:block}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.f3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 12px}
+.scoregrid{display:grid;grid-template-columns:1fr 90px 60px;gap:4px 8px;align-items:center;font-size:12px}
+.scoregrid input[type=range]{padding:0}
+.gate{font-family:var(--mono);font-size:12px;padding:8px 10px;border-radius:2px;margin:10px 0;border:1px solid}
+.gate.pass{color:var(--green);border-color:var(--green);background:rgba(79,181,106,.06)}
+.gate.fail{color:var(--red);border-color:var(--red);background:rgba(217,83,79,.06)}
+.gate.overridden{color:var(--amber);border-color:var(--amber-dim);background:var(--amber-bg)}
+pre.doc{font-family:var(--mono);font-size:11.5px;white-space:pre-wrap;background:var(--bg0);border:1px solid var(--line2);padding:12px;border-radius:2px;max-height:420px;overflow-y:auto;line-height:1.6}
+.logline{font-family:var(--mono);font-size:11px;padding:4px 0;border-bottom:1px solid var(--line);color:var(--tx2)}
+.logline b{color:var(--tx)}
+
+/* ---- revenue ---- */
+.statrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px}
+.stat{background:var(--bg1);border:1px solid var(--line);border-radius:3px;padding:12px}
+.stat .lbl{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--tx3)}
+.stat .val{font-family:var(--mono);font-size:22px;font-weight:600;margin-top:4px}
+.stat .zar{font-family:var(--mono);font-size:11px;color:var(--tx3);margin-top:2px}
+
+/* ---- settings ---- */
+.setsec{margin-bottom:18px}
+.wrow{display:grid;grid-template-columns:1fr 90px 34px;gap:8px;align-items:center;margin-bottom:5px}
+.irow{display:grid;grid-template-columns:180px 110px 1fr;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11px}
+
+/* ---- seq ---- */
+.steprow{display:grid;grid-template-columns:60px 110px 1fr 34px;gap:8px;margin-bottom:6px;align-items:start}
+.duecard{background:var(--bg2);border:1px solid var(--line2);border-radius:2px;padding:8px 10px;margin-bottom:6px}
+
+@media(max-width:900px){#kanban{grid-template-columns:repeat(8,220px)}.f2,.f3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div id="logo"><b>AGENCY</b>FORGE</div>
+  <div id="tabs">
+    <button data-v="pipeline" class="on">PIPELINE</button>
+    <button data-v="prospects">PROSPECTS</button>
+    <button data-v="outreach">OUTREACH</button>
+    <button data-v="projects">PROJECTS</button>
+    <button data-v="revenue">REVENUE</button>
+    <button data-v="settings">SETTINGS</button>
+  </div>
+  <div id="fxbox">USD/ZAR <input id="fxrate" type="number" step="0.01" min="1"></div>
+  <span id="savedot"></span>
+  <span id="modebadge">…</span>
+  <button class="ghost" onclick="exportState()">EXPORT</button>
+  <button class="ghost" onclick="importState()">IMPORT</button>
+  <input type="file" id="importfile" accept=".json" style="display:none">
+</div>
+
+<main>
+  <div id="previewbanner" class="banner" style="display:none">
+    ARTIFACT PREVIEW MODE — no backend detected. State lives in memory only: use EXPORT / IMPORT to persist. Claude calls route direct.
+  </div>
+
+  <!-- ============ PIPELINE ============ -->
+  <div class="view on" id="v-pipeline">
+    <div class="toolbar">
+      <h2>Pipeline</h2>
+      <span class="dim tiny mono" id="pipesummary"></span>
+      <div class="spacer"></div>
+      <button onclick="applyAllKills()" id="killallbtn" style="display:none">APPLY KILL RULE (<span id="killcount">0</span>)</button>
+      <button class="primary" onclick="openNewProspect()">+ NEW PROSPECT</button>
+    </div>
+    <div id="kanban"></div>
+  </div>
+
+  <!-- ============ PROSPECTS ============ -->
+  <div class="view" id="v-prospects">
+    <div class="toolbar">
+      <h2>Prospects</h2>
+      <div class="spacer"></div>
+      <button onclick="placesSearch()">SOURCE FROM GOOGLE PLACES</button>
+      <button onclick="document.getElementById('csvfile').click()">IMPORT CSV</button>
+      <input type="file" id="csvfile" accept=".csv" style="display:none">
+      <button class="primary" onclick="openNewProspect()">+ NEW PROSPECT</button>
+    </div>
+    <div id="placesbanner"></div>
+    <div class="card">
+      <table>
+        <thead><tr><th>Business</th><th>Industry</th><th>Contact</th><th>Score</th><th>Gate</th><th>Stage</th><th>Value</th><th>Source</th></tr></thead>
+        <tbody id="prospectrows"></tbody>
+      </table>
+      <div id="noprospects" class="dim mono small" style="padding:14px 4px">No prospects yet. Add one manually, import a CSV, or source from Google Places.</div>
+    </div>
+    <p class="tiny dim mono" style="margin-top:8px">CSV columns (header row required, any order): name, industry, contact, email, phone, website, painPoints, source, notes</p>
+  </div>
+
+  <!-- ============ OUTREACH ============ -->
+  <div class="view" id="v-outreach">
+    <div class="toolbar">
+      <h2>Outreach</h2>
+      <div class="spacer"></div>
+      <button class="primary" onclick="addSequence()">+ NEW SEQUENCE</button>
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 1.2fr">
+      <div>
+        <h3 style="margin-bottom:8px">Due &amp; active</h3>
+        <div id="duelist"></div>
+      </div>
+      <div>
+        <h3 style="margin-bottom:8px">Sequences</h3>
+        <div id="seqlist"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PROJECTS ============ -->
+  <div class="view" id="v-projects">
+    <div class="toolbar">
+      <h2>Projects</h2>
+      <div class="spacer"></div>
+      <button class="primary" onclick="addProject()">+ MANUAL PROJECT</button>
+    </div>
+    <div id="projectlist" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))"></div>
+    <div id="noprojects" class="dim mono small" style="padding:14px 4px">No projects yet. Projects are auto-created when a proposal is marked signed, or add one manually.</div>
+  </div>
+
+  <!-- ============ REVENUE ============ -->
+  <div class="view" id="v-revenue">
+    <div class="toolbar"><h2>Revenue</h2></div>
+    <div class="statrow" id="revstats"></div>
+    <div class="grid" style="grid-template-columns:1.2fr 1fr">
+      <div class="card">
+        <h3 style="margin-bottom:8px">Pipeline forecast (value × stage probability)</h3>
+        <table><thead><tr><th>Prospect</th><th>Stage</th><th>Value</th><th>P</th><th>Weighted</th></tr></thead><tbody id="forecastrows"></tbody></table>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:8px">Cost base (ZAR) — arbitrage margin</h3>
+        <table><thead><tr><th>Item</th><th>ZAR</th><th>Monthly</th><th></th></tr></thead><tbody id="costrows"></tbody></table>
+        <div style="display:flex;gap:6px;margin-top:8px">
+          <input id="costlabel" placeholder="cost item" style="flex:2">
+          <input id="costamt" type="number" placeholder="ZAR" style="flex:1">
+          <select id="costmonthly" style="flex:1"><option value="1">monthly</option><option value="0">once-off</option></select>
+          <button onclick="addCost()">ADD</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SETTINGS ============ -->
+  <div class="view" id="v-settings">
+    <div class="toolbar"><h2>Settings</h2><span class="dim tiny mono">every judgment call in the app is tunable here — no hidden constants</span></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <div>
+        <div class="card setsec">
+          <h3>Currency</h3>
+          <label>USD/ZAR exchange rate (runtime-editable, also in top bar)</label>
+          <input id="s-fx" type="number" step="0.01">
+        </div>
+        <div class="card setsec">
+          <h3>Lead scoring gate</h3>
+          <label>Score threshold to proceed to outreach without override</label>
+          <input id="s-threshold" type="number" min="0" max="100">
+          <label>"Hot lead" score (visual flag)</label>
+          <input id="s-hot" type="number" min="0" max="100">
+          <label style="margin-top:12px">Criteria weights (must sum to 100 — each criterion rated 0–10 per prospect)</label>
+          <div id="weightrows"></div>
+          <div style="display:flex;gap:6px;align-items:center;margin-top:6px">
+            <button onclick="addWeight()">+ CRITERION</button>
+            <span class="mono tiny" id="weightsum"></span>
+          </div>
+        </div>
+        <div class="card setsec">
+          <h3>Outreach kill rules</h3>
+          <label>Mark lead dead after N touches with no reply</label>
+          <input id="s-killtouches" type="number" min="1">
+          <label>…and at least N days since last touch</label>
+          <input id="s-killdays" type="number" min="0">
+        </div>
+      </div>
+      <div>
+        <div class="card setsec">
+          <h3>Stage probabilities (pipeline forecast)</h3>
+          <div id="stageprobs"></div>
+        </div>
+        <div class="card setsec">
+          <h3>Integrations</h3>
+          <div id="integrations"></div>
+          <p class="tiny dim" style="margin-top:8px">Stubs return 501 with wiring instructions. Activating one requires only server-side changes in server.js — the frontend already handles both states.</p>
+        </div>
+        <div class="card setsec">
+          <h3>Override log</h3>
+          <div id="overridelog" class="small"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ============ PROSPECT DRAWER ============ -->
+<div id="drawerwrap" onclick="if(event.target===this)closeDrawer()">
+  <div id="drawer"></div>
+</div>
+
+<script>
+/* =====================================================================
+   AgencyForge frontend — single file, no build step, no localStorage.
+   Persistence: Railway Volume via /api/state (deployed) or
+   Export/Import JSON (artifact preview). Claude: proxy-first via
+   /api/claude, direct fallback when no backend detected.
+===================================================================== */
+
+/* ---------------- state ---------------- */
+
+const STAGES = [
+  ['cold','Cold'],['contacted','Contacted'],['audit_booked','Audit Booked'],
+  ['audit_delivered','Audit Delivered'],['proposal_sent','Proposal Sent'],
+  ['won','Won'],['lost','Lost'],['retainer','Retainer Active']
+];
+const STAGE_LABEL = Object.fromEntries(STAGES);
+
+function defaultState(){
+  return {
+    settings:{
+      fxRate: 18.50,
+      scoreThreshold: 80,          // the 80-point gate
+      hotLeadScore: 90,
+      killAfterTouches: 4,         // no-response kill rule
+      killAfterDaysSilent: 21,
+      defaultDealValue: 1500,      // used in forecast when no proposal yet
+      scoringWeights: [
+        {id:'w1', label:'Website quality / staleness (worse site = higher automation need)', weight:20},
+        {id:'w2', label:'Industry automation-fit', weight:20},
+        {id:'w3', label:'Team size fit (2–50 sweet spot)', weight:10},
+        {id:'w4', label:'Evidence of manual repetitive work', weight:25},
+        {id:'w5', label:'Responsiveness / reachability', weight:10},
+        {id:'w6', label:'Budget signal', weight:15}
+      ],
+      stageProbabilities:{ cold:0.02, contacted:0.05, audit_booked:0.20, audit_delivered:0.35, proposal_sent:0.55, won:1, lost:0, retainer:1 }
+    },
+    prospects: [],
+    sequences: [ defaultSequence() ],
+    projects: [],
+    costs: [],
+    overrides: []
+  };
+}
+
+function defaultSequence(){
+  return { id:'seq-default', name:'Free-audit cold sequence', steps:[
+    {day:0, channel:'email', subject:'Free automation audit for {{business}}',
+     template:'Hi {{contact}},\n\nI build AI automations for {{industry}} businesses. I took a look at {{business}} and noticed {{pain_point}} — that\'s usually a sign there\'s 5–10 hrs/week being lost to manual work.\n\nI\'d like to do a free, no-strings automation audit for {{business}}: 3–5 specific opportunities, with time and cost estimates, in a one-pager. Takes me a day, costs you nothing.\n\nWorth 15 minutes to walk through it?\n\n— {{me}}'},
+    {day:3, channel:'email', subject:'Re: Free automation audit for {{business}}',
+     template:'Hi {{contact}},\n\nQuick bump — the audit offer stands. To be concrete: for {{business}} I\'d start by looking at {{pain_point}}. If I can\'t find at least 3 automations worth doing, I\'ll tell you that too.\n\n— {{me}}'},
+    {day:7, channel:'linkedin', subject:'',
+     template:'Hi {{contact}} — sent you two emails about a free automation audit for {{business}}. Connecting here in case email isn\'t your channel. Specific idea I had for you: {{pain_point}}.'},
+    {day:12, channel:'email', subject:'Closing the loop — {{business}}',
+     template:'Hi {{contact}},\n\nLast note from me. If automating {{pain_point}} isn\'t a priority right now, no problem — I\'ll close the file. If it becomes one, my door\'s open.\n\n— {{me}}'}
+  ]};
+}
+
+let S = defaultState();
+let MODE = 'detecting';       // 'railway' | 'preview'
+let dirty = false;
+let saveTimer = null;
+
+/* ---------------- utils ---------------- */
+
+const $ = s => document.querySelector(s);
+const uid = () => 'id-' + Math.random().toString(36).slice(2,10);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now = () => new Date().toISOString();
+const days = ms => ms / 86400000;
+function fmtUSD(n){ return '$' + Number(n||0).toLocaleString('en-US',{maximumFractionDigits:0}); }
+function fmtZAR(n){ return 'R' + Number(n||0).toLocaleString('en-ZA',{maximumFractionDigits:0}); }
+function zarLine(usd){ return fmtZAR((usd||0) * S.settings.fxRate) + ' @ ' + Number(S.settings.fxRate).toFixed(2); }
+function fmtDate(iso){ return iso ? new Date(iso).toLocaleDateString('en-ZA',{day:'2-digit',month:'short'}) : '—'; }
+
+/* ---------------- persistence ---------------- */
+
+function markDirty(){
+  dirty = true;
+  $('#savedot').textContent = MODE==='railway' ? 'saving…' : 'unsaved (export to keep)';
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(persist, 700);
+}
+
+async function persist(){
+  if (MODE !== 'railway'){ return; }
+  try{
+    const r = await fetch('/api/state', {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(S)});
+    if (r.ok){ dirty=false; $('#savedot').textContent = 'saved ' + new Date().toLocaleTimeString(); }
+    else { $('#savedot').textContent = 'save failed'; }
+  }catch(e){ $('#savedot').textContent = 'save failed'; }
+}
+
+function exportState(){
+  const blob = new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'agencyforge-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  dirty=false; if(MODE!=='railway') $('#savedot').textContent='exported';
+}
+function importState(){ $('#importfile').click(); }
+document.addEventListener('DOMContentLoaded',()=>{
+  $('#importfile').addEventListener('change', e=>{
+    const f = e.target.files[0]; if(!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      try{
+        const parsed = JSON.parse(rd.result);
+        if(!parsed.settings || !Array.isArray(parsed.prospects)) throw new Error('not an AgencyForge state file');
+        S = Object.assign(defaultState(), parsed);
+        S.settings = Object.assign(defaultState().settings, parsed.settings);
+        renderAll(); markDirty();
+      }catch(err){ alert('Import failed: ' + err.message); }
+    };
+    rd.readAsText(f); e.target.value='';
+  });
+});
+
+/* ---------------- mode detection: proxy-first, direct fallback ---------------- */
+
+async function detectMode(){
+  try{
+    const ctl = new AbortController(); setTimeout(()=>ctl.abort(), 2500);
+    const r = await fetch('/api/health', {signal: ctl.signal});
+    if (r.ok){
+      const h = await r.json();
+      if (h && h.app === 'agencyforge'){
+        MODE = 'railway';
+        $('#modebadge').textContent = 'RAILWAY'; $('#modebadge').className = 'railway';
+        $('#modebadge').id='modebadge';
+        // load persisted state from Volume
+        try{
+          const sr = await fetch('/api/state');
+          const sj = await sr.json();
+          if (sj.exists && sj.state){
+            S = Object.assign(defaultState(), sj.state);
+            S.settings = Object.assign(defaultState().settings, sj.state.settings || {});
+          }
+        }catch(e){}
+        loadIntegrationStatus();
+        return;
+      }
+    }
+  }catch(e){}
+  MODE = 'preview';
+  $('#modebadge').textContent = 'DIRECT'; $('#modebadge').classList.add('preview');
+  $('#previewbanner').style.display = 'block';
+}
+
+/* ---------------- Claude routing ---------------- */
+
+async function claudeRaw(body){
+  const payload = Object.assign({ model:'claude-sonnet-4-6', max_tokens: 2500 }, body);
+  const url = MODE === 'railway' ? '/api/claude' : 'https://api.anthropic.com/v1/messages';
+  const r = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+  const data = await r.json();
+  if (!r.ok) throw new Error((data && (data.message || (data.error && (data.error.message||data.error)))) || ('Claude call failed: HTTP ' + r.status));
+  return (data.content || []).map(b => b.type==='text' ? b.text : '').filter(Boolean).join('\n');
+}
+
+/* ---------------- JSON safety chain ----------------
+   Order (per Forge convention):
+   1. fence stripping  2. brace trimming  3. regex repair
+   4. character-level state machine  5. model self-repair retry (caller)
+----------------------------------------------------- */
+
+function stripFences(t){
+  return t.replace(/```(?:json)?/gi,'').replace(/```/g,'').trim();
+}
+function trimToBraces(t){
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a === -1 || b === -1 || b <= a) return t;
+  return t.slice(a, b+1);
+}
+function regexRepair(t){
+  return t
+    .replace(/,\s*([}\]])/g, '$1')                       // trailing commas
+    .replace(/[\u201C\u201D]/g, '"')                      // smart double quotes
+    .replace(/[\u2018\u2019]/g, "'")                      // smart single quotes
+    .replace(/\bNaN\b/g, 'null')
+    .replace(/\bundefined\b/g, 'null');
+}
+function stateMachineExtract(t){
+  // char-level scan: find first '{', walk balancing braces while respecting strings/escapes
+  const start = t.indexOf('{'); if (start === -1) return null;
+  let depth = 0, inStr = false, escNext = false, out = '';
+  for (let i = start; i < t.length; i++){
+    const c = t[i]; out += c;
+    if (escNext){ escNext = false; continue; }
+    if (c === '\\'){ escNext = true; continue; }
+    if (c === '"'){ inStr = !inStr; continue; }
+    if (!inStr){
+      if (c === '{') depth++;
+      else if (c === '}'){ depth--; if (depth === 0) return out; }
+    }
+  }
+  // unterminated — attempt closure
+  if (inStr) out += '"';
+  while (depth-- > 0) out += '}';
+  return out;
+}
+function parseModelJson(text){
+  const attempts = [];
+  attempts.push(text);
+  const f = stripFences(text); attempts.push(f);
+  const b = trimToBraces(f); attempts.push(b);
+  const r = regexRepair(b); attempts.push(r);
+  const sm = stateMachineExtract(f); if (sm) { attempts.push(sm); attempts.push(regexRepair(sm)); }
+  for (const a of attempts){
+    try { return JSON.parse(a); } catch(e){}
+  }
+  return null;
+}
+async function claudeJSON(body){
+  const text = await claudeRaw(body);
+  let parsed = parseModelJson(text);
+  if (parsed) return parsed;
+  // stage 5: model self-repair retry
+  const fixed = await claudeRaw({ max_tokens: body.max_tokens || 2500, messages: [{role:'user',
+    content: 'The following text was supposed to be a single valid JSON object but failed to parse. Return ONLY the corrected valid JSON object, no markdown, no commentary:\n\n' + text }]});
+  parsed = parseModelJson(fixed);
+  if (parsed) return parsed;
+  throw new Error('Model returned unparseable JSON after self-repair retry.');
+}
+
+/* ---------------- integration stub helper ---------------- */
+
+async function callStub(path, body){
+  if (MODE !== 'railway'){
+    return { stubbed:true, integration:path, message:'No backend in preview mode — integration endpoints exist only on Railway.' };
+  }
+  const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body||{})});
+  const data = await r.json().catch(()=>({}));
+  if (r.status === 501) return { stubbed:true, integration:data.integration, message:data.wiring, required_env:data.required_env };
+  if (!r.ok) return { stubbed:false, error: data.error || ('HTTP '+r.status) };
+  return { stubbed:false, ok:true, data };
+}
+
+/* ---------------- scoring engine (80-point gate) ---------------- */
+
+function computeScore(p){
+  const ws = S.settings.scoringWeights;
+  const total = ws.reduce((a,w)=>a + Number(w.weight||0), 0) || 1;
+  let score = 0;
+  for (const w of ws){
+    const rating = Number((p.ratings||{})[w.id] ?? 0);      // 0–10
+    score += (rating/10) * (Number(w.weight||0)/total) * 100;
+  }
+  return Math.round(score);
+}
+function gateStatus(p){
+  const score = computeScore(p);
+  if (score >= S.settings.scoreThreshold) return {state:'pass', score};
+  if (p.override) return {state:'overridden', score};
+  return {state:'fail', score};
+}
+function canOutreach(p){ const g = gateStatus(p); return g.state !== 'fail'; }
+
+/* ---------------- kill rule ---------------- */
+
+function killSuggested(p){
+  if (!p.outreach || !p.outreach.startedAt) return false;
+  if (['won','lost','retainer'].includes(p.stage)) return false;
+  const ev = p.outreach.events || [];
+  const touches = ev.filter(e => e.type === 'touch').length;
+  const replied = ev.some(e => e.type === 'reply');
+  if (replied) return false;
+  if (touches < S.settings.killAfterTouches) return false;
+  const lastTouch = ev.filter(e=>e.type==='touch').map(e=>e.at).sort().pop();
+  const silentDays = lastTouch ? days(Date.now() - new Date(lastTouch).getTime()) : 0;
+  return silentDays >= S.settings.killAfterDaysSilent;
+}
+function applyAllKills(){
+  const victims = S.prospects.filter(killSuggested);
+  if (!victims.length) return;
+  if (!confirm('Mark ' + victims.length + ' lead(s) as Lost per kill rule ('+S.settings.killAfterTouches+' touches, '+S.settings.killAfterDaysSilent+'d silent)?')) return;
+  for (const p of victims){
+    p.stage = 'lost';
+    (p.outreach.events ||= []).push({type:'killed', at: now(), note:'Auto-kill rule applied'});
+  }
+  markDirty(); renderAll();
+}
+
+/* ---------------- deal value (for forecast) ---------------- */
+
+function dealValue(p){
+  if (p.proposal && (p.proposal.oneOffFeeUsd || p.proposal.monthlyRetainerUsd)){
+    return Number(p.proposal.oneOffFeeUsd||0) + Number(p.proposal.monthlyRetainerUsd||0) * 6; // 6-mo retainer horizon
+  }
+  return Number(S.settings.defaultDealValue||0);
+}
+
+/* ---------------- kanban ---------------- */
+
+function renderKanban(){
+  const k = $('#kanban'); k.innerHTML='';
+  let killables = 0;
+  for (const [key,label] of STAGES){
+    const col = document.createElement('div');
+    col.className = 'kcol'; col.dataset.stage = key;
+    const items = S.prospects.filter(p=>p.stage===key);
+    col.innerHTML = '<h4><span>'+label+'</span><span class="dim">'+items.length+'</span></h4>';
+    for (const p of items){
+      const g = gateStatus(p);
+      const kill = killSuggested(p); if (kill) killables++;
+      const card = document.createElement('div');
+      card.className = 'kcard' + (kill?' kill':'') + (g.state==='fail'?' gated':'');
+      card.draggable = true;
+      card.innerHTML = '<div class="nm">'+esc(p.name)+'</div><div class="meta">'
+        + '<span class="'+(g.score>=S.settings.hotLeadScore?'amber':'')+'">'+g.score+'pt</span>'
+        + '<span>'+esc(p.industry||'—')+'</span>'
+        + (kill?'<span class="red">KILL?</span>':'')
+        + (g.state==='fail'?'<span class="red">GATED</span>':'')
+        + (g.state==='overridden'?'<span class="amber">OVR</span>':'')
+        + '</div>';
+      card.addEventListener('click', ()=>openDrawer(p.id));
+      card.addEventListener('dragstart', e=>{ e.dataTransfer.setData('text/plain', p.id); });
+      col.appendChild(card);
+    }
+    col.addEventListener('dragover', e=>{ e.preventDefault(); col.classList.add('dragover'); });
+    col.addEventListener('dragleave', ()=>col.classList.remove('dragover'));
+    col.addEventListener('drop', e=>{
+      e.preventDefault(); col.classList.remove('dragover');
+      const id = e.dataTransfer.getData('text/plain');
+      moveStage(id, key);
+    });
+    k.appendChild(col);
+  }
+  $('#killallbtn').style.display = killables ? '' : 'none';
+  $('#killcount').textContent = killables;
+  const active = S.prospects.filter(p=>!['won','lost','retainer'].includes(p.stage)).length;
+  const mrr = S.projects.filter(pr=>pr.status!=='cancelled').reduce((a,pr)=>a+Number(pr.retainerUsd||0),0);
+  $('#pipesummary').textContent = active+' active · '+S.prospects.length+' total · MRR '+fmtUSD(mrr);
+}
+
+function moveStage(id, stage){
+  const p = S.prospects.find(x=>x.id===id); if(!p) return;
+  // Gate enforcement: cannot move a below-threshold, non-overridden lead beyond Cold.
+  if (stage !== 'cold' && stage !== 'lost' && !canOutreach(p)){
+    const reason = prompt('GATE: "'+p.name+'" scores '+computeScore(p)+' (< '+S.settings.scoreThreshold+').\nEnter an override reason to proceed (logged), or cancel:');
+    if (!reason) { renderKanban(); return; }
+    p.override = { reason, at: now(), scoreAtOverride: computeScore(p) };
+    S.overrides.push({ prospectId: p.id, name: p.name, score: computeScore(p), reason, at: now() });
+  }
+  p.stage = stage;
+  if (stage === 'won' && !S.projects.some(pr=>pr.prospectId===p.id)) createProjectFromProspect(p);
+  markDirty(); renderAll();
+}
+
+/* ---------------- prospects table ---------------- */
+
+function renderProspects(){
+  const tb = $('#prospectrows'); tb.innerHTML='';
+  $('#noprospects').style.display = S.prospects.length ? 'none' : '';
+  const sorted = [...S.prospects].sort((a,b)=>computeScore(b)-computeScore(a));
+  for (const p of sorted){
+    const g = gateStatus(p);
+    const tr = document.createElement('tr');
+    tr.style.cursor='pointer';
+    tr.innerHTML = '<td><b>'+esc(p.name)+'</b><div class="tiny dim">'+esc(p.website||'')+'</div></td>'
+      + '<td>'+esc(p.industry||'—')+'</td>'
+      + '<td class="mono small">'+esc(p.contact||'')+'<div class="tiny dim">'+esc(p.email||p.phone||'')+'</div></td>'
+      + '<td class="mono '+(g.score>=S.settings.hotLeadScore?'amber':'')+'">'+g.score+'</td>'
+      + '<td>'+(g.state==='pass'?'<span class="pill ok">PASS</span>':g.state==='overridden'?'<span class="pill hot">OVERRIDE</span>':'<span class="pill bad">GATED</span>')+'</td>'
+      + '<td class="mono small">'+STAGE_LABEL[p.stage]+'</td>'
+      + '<td class="mono small">'+fmtUSD(dealValue(p))+'<div class="tiny dim">'+zarLine(dealValue(p))+'</div></td>'
+      + '<td class="tiny dim mono">'+esc(p.source||'manual')+'</td>';
+    tr.addEventListener('click', ()=>openDrawer(p.id));
+    tb.appendChild(tr);
+  }
+}
+
+function openNewProspect(){
+  const p = { id: uid(), name:'', industry:'', contact:'', email:'', phone:'', website:'',
+    painPoints:'', notes:'', source:'manual', stage:'cold', ratings:{}, override:null,
+    audit:null, proposal:null, outreach:{ sequenceId:null, startedAt:null, events:[] }, createdAt: now() };
+  S.prospects.push(p); markDirty();
+  openDrawer(p.id);
+}
+
+/* ---------------- CSV import ---------------- */
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  $('#csvfile').addEventListener('change', e=>{
+    const f = e.target.files[0]; if(!f) return;
+    const rd = new FileReader();
+    rd.onload = ()=>{ importCSV(rd.result); };
+    rd.readAsText(f); e.target.value='';
+  });
+});
+function parseCSV(text){
+  const rows=[]; let row=[], cell='', inQ=false;
+  for (let i=0;i<text.length;i++){
+    const c=text[i];
+    if (inQ){
+      if (c==='"'){ if (text[i+1]==='"'){cell+='"';i++;} else inQ=false; }
+      else cell+=c;
+    } else {
+      if (c==='"') inQ=true;
+      else if (c===','){ row.push(cell); cell=''; }
+      else if (c==='\n'||c==='\r'){ if(cell!==''||row.length){row.push(cell);rows.push(row);row=[];cell='';} if(c==='\r'&&text[i+1]==='\n')i++; }
+      else cell+=c;
+    }
+  }
+  if (cell!==''||row.length){ row.push(cell); rows.push(row); }
+  return rows;
+}
+function importCSV(text){
+  const rows = parseCSV(text);
+  if (rows.length < 2){ alert('CSV needs a header row plus at least one data row.'); return; }
+  const hdr = rows[0].map(h=>h.trim().toLowerCase().replace(/[^a-z]/g,''));
+  const idx = k => hdr.indexOf(k);
+  let added = 0;
+  for (const r of rows.slice(1)){
+    const get = k => { const i = idx(k); return i>=0 ? (r[i]||'').trim() : ''; };
+    const name = get('name') || get('business') || get('businessname');
+    if (!name) continue;
+    S.prospects.push({ id: uid(), name, industry:get('industry'), contact:get('contact'),
+      email:get('email'), phone:get('phone'), website:get('website'),
+      painPoints:get('painpoints')||get('pain'), notes:get('notes'), source:get('source')||'csv',
+      stage:'cold', ratings:{}, override:null, audit:null, proposal:null,
+      outreach:{sequenceId:null,startedAt:null,events:[]}, createdAt: now() });
+    added++;
+  }
+  markDirty(); renderAll();
+  alert('Imported '+added+' prospect(s).');
+}
+
+/* ---------------- Google Places sourcing (stubbed) ---------------- */
+
+async function placesSearch(){
+  const category = prompt('Business category (e.g. "dental practice"):'); if(!category) return;
+  const location = prompt('Location (e.g. "Sandton, Johannesburg"):'); if(!location) return;
+  const res = await callStub('/api/integrations/places/search', {category, location, radiusMeters:15000});
+  const el = $('#placesbanner');
+  if (res.stubbed){
+    el.innerHTML = '<div class="banner">CONNECT GOOGLE PLACES TO ENABLE LEAD SOURCING — '+esc(res.message||'stub not wired')+'</div>';
+  } else if (res.ok){
+    for (const c of (res.data.prospects||[])){
+      S.prospects.push(Object.assign({ id:uid(), stage:'cold', ratings:{}, override:null, audit:null, proposal:null,
+        outreach:{sequenceId:null,startedAt:null,events:[]}, createdAt:now(), source:'places' }, c));
+    }
+    markDirty(); renderAll();
+    el.innerHTML = '<div class="banner">Imported '+(res.data.prospects||[]).length+' candidates from Places.</div>';
+  } else {
+    el.innerHTML = '<div class="banner err">Places call failed: '+esc(res.error||'unknown')+'</div>';
+  }
+}
+
+/* ---------------- drawer ---------------- */
+
+let drawerId = null, drawerTab = 'details';
+function openDrawer(id, tab){ drawerId = id; drawerTab = tab || 'details'; renderDrawer(); $('#drawerwrap').classList.add('on'); }
+function closeDrawer(){ $('#drawerwrap').classList.remove('on'); drawerId=null; renderAll(); }
+function P(){ return S.prospects.find(p=>p.id===drawerId); }
+
+function renderDrawer(){
+  const p = P(); if(!p) return;
+  const g = gateStatus(p);
+  const d = $('#drawer');
+  d.innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px">
+      <h2 style="flex:1">${esc(p.name)||'<span class="dim">unnamed prospect</span>'}</h2>
+      <span class="pill ${g.score>=S.settings.hotLeadScore?'hot':''}">${g.score}pt</span>
+      <select id="d-stage" style="width:160px">${STAGES.map(([k,l])=>`<option value="${k}" ${p.stage===k?'selected':''}>${l}</option>`).join('')}</select>
+      <button class="danger" onclick="deleteProspect()">DELETE</button>
+      <button class="ghost" onclick="closeDrawer()">CLOSE ✕</button>
+    </div>
+    <div class="gate ${g.state}">${
+      g.state==='pass' ? 'GATE PASS — '+g.score+' ≥ '+S.settings.scoreThreshold+' — cleared for outreach'
+      : g.state==='overridden' ? 'GATE OVERRIDDEN — scored '+g.score+' < '+S.settings.scoreThreshold+' — reason: '+esc(p.override.reason)+' ('+fmtDate(p.override.at)+')'
+      : 'GATED — '+g.score+' < '+S.settings.scoreThreshold+' — outreach blocked without logged override'
+    }${g.state==='fail' ? ' <button style="margin-left:10px" onclick="overrideGate()">LOG OVERRIDE</button>':''}</div>
+    <div class="dtabs">
+      ${['details','scoring','audit','proposal','outreach'].map(t=>`<button class="${drawerTab===t?'on':''}" onclick="drawerTab='${t}';renderDrawer()">${t.toUpperCase()}</button>`).join('')}
+    </div>
+    <div class="dsec ${drawerTab==='details'?'on':''}" id="dsec-details"></div>
+    <div class="dsec ${drawerTab==='scoring'?'on':''}" id="dsec-scoring"></div>
+    <div class="dsec ${drawerTab==='audit'?'on':''}" id="dsec-audit"></div>
+    <div class="dsec ${drawerTab==='proposal'?'on':''}" id="dsec-proposal"></div>
+    <div class="dsec ${drawerTab==='outreach'?'on':''}" id="dsec-outreach"></div>`;
+  $('#d-stage').addEventListener('change', e=>{ moveStage(p.id, e.target.value); renderDrawer(); });
+  renderDrawerDetails(p); renderDrawerScoring(p); renderDrawerAudit(p); renderDrawerProposal(p); renderDrawerOutreach(p);
+}
+function deleteProspect(){
+  const p = P(); if(!p) return;
+  if (!confirm('Delete "'+p.name+'" and all attached records?')) return;
+  S.prospects = S.prospects.filter(x=>x.id!==p.id);
+  markDirty(); closeDrawer();
+}
+function overrideGate(){
+  const p = P(); if(!p) return;
+  const reason = prompt('Override reason (logged, no silent bypass):'); if(!reason) return;
+  p.override = { reason, at: now(), scoreAtOverride: computeScore(p) };
+  S.overrides.push({ prospectId:p.id, name:p.name, score:computeScore(p), reason, at:now() });
+  markDirty(); renderDrawer();
+}
+
+function bindField(el, obj, key){
+  el.addEventListener('input', ()=>{ obj[key] = el.value; markDirty(); });
+}
+function renderDrawerDetails(p){
+  const el = $('#dsec-details');
+  el.innerHTML = `
+    <div class="f2">
+      <div><label>Business name</label><input id="f-name" value="${esc(p.name)}"></div>
+      <div><label>Industry</label><input id="f-industry" value="${esc(p.industry)}"></div>
+      <div><label>Contact person</label><input id="f-contact" value="${esc(p.contact)}"></div>
+      <div><label>Email</label><input id="f-email" value="${esc(p.email)}"></div>
+      <div><label>Phone</label><input id="f-phone" value="${esc(p.phone)}"></div>
+      <div><label>Website</label><input id="f-website" value="${esc(p.website)}"></div>
+      <div><label>Source</label><input id="f-source" value="${esc(p.source)}"></div>
+    </div>
+    <label>Pain points (specific — this drives the Specificity Engine; generic pitches don't convert)</label>
+    <textarea id="f-pain" rows="4">${esc(p.painPoints)}</textarea>
+    <label>Notes</label>
+    <textarea id="f-notes" rows="3">${esc(p.notes)}</textarea>
+    <div style="margin-top:10px;display:flex;gap:8px">
+      <button onclick="linkedinEnrich()">ENRICH VIA LINKEDIN/PROXYCURL</button>
+      <button onclick="calendlyNote()">CALENDLY BOOKING LINK</button>
+    </div>
+    <div id="d-details-banner"></div>`;
+  [['f-name','name'],['f-industry','industry'],['f-contact','contact'],['f-email','email'],
+   ['f-phone','phone'],['f-website','website'],['f-source','source'],['f-pain','painPoints'],['f-notes','notes']]
+   .forEach(([id,k])=>bindField(el.querySelector('#'+id), p, k));
+}
+async function linkedinEnrich(){
+  const p = P();
+  const res = await callStub('/api/integrations/linkedin/enrich', {companyDomain: p.website});
+  $('#d-details-banner').innerHTML = res.stubbed
+    ? '<div class="banner">CONNECT PROXYCURL TO ENABLE ENRICHMENT — '+esc(res.message||'')+'</div>'
+    : '<div class="banner">Enriched.</div>';
+}
+async function calendlyNote(){
+  const res = await callStub('/api/integrations/calendly/webhook', {ping:true});
+  $('#d-details-banner').innerHTML = res.stubbed
+    ? '<div class="banner">CONNECT CALENDLY TO AUTO-ADVANCE BOOKED AUDITS — '+esc(res.message||'')+'</div>'
+    : '<div class="banner">Calendly wired.</div>';
+}
+
+function renderDrawerScoring(p){
+  const el = $('#dsec-scoring');
+  const total = S.settings.scoringWeights.reduce((a,w)=>a+Number(w.weight||0),0);
+  el.innerHTML = `<p class="small dim" style="margin-bottom:10px">Rate each criterion 0–10. Weighted to /100 (weights sum: ${total} — edit in Settings). Gate threshold: <b class="mono">${S.settings.scoreThreshold}</b>.</p>
+    <div class="scoregrid">
+      ${S.settings.scoringWeights.map(w=>{
+        const v = Number((p.ratings||{})[w.id] ?? 0);
+        return `<div>${esc(w.label)} <span class="tiny dim mono">×${w.weight}</span></div>
+          <input type="range" min="0" max="10" step="1" value="${v}" data-w="${w.id}">
+          <span class="mono" id="rv-${w.id}">${v}/10</span>`;
+      }).join('')}
+    </div>
+    <div class="gate ${gateStatus(p).state}" style="margin-top:14px" id="scoretotal">SCORE: ${computeScore(p)} / 100</div>`;
+  el.querySelectorAll('input[type=range]').forEach(r=>{
+    r.addEventListener('input', ()=>{
+      (p.ratings ||= {})[r.dataset.w] = Number(r.value);
+      el.querySelector('#rv-'+r.dataset.w).textContent = r.value+'/10';
+      const g = gateStatus(p);
+      const t = el.querySelector('#scoretotal');
+      t.textContent = 'SCORE: '+g.score+' / 100';
+      t.className = 'gate '+g.state;
+      markDirty();
+    });
+  });
+}
+/* ---------------- Specificity Engine (audit generator) ---------------- */
+
+const AUDIT_SYSTEM = `You are the audit engine inside AgencyForge, the ops console of a one-person AI automation agency (chatbots, workflow automation, internal tooling, data pipelines, n8n/Make automations, Claude API integrations).
+
+Your job: produce a SPECIFIC free automation audit for one prospect. Rules:
+- Reference the prospect's actual pain points and business details verbatim where relevant. Every opportunity must be named FOR this business ("Quote follow-up bot for {business}"), never generic ("AI chatbot").
+- No AI hype language. No "revolutionize", "unlock", "leverage", "game-changer". Sound like a specialist who has seen this exact problem before.
+- Estimates must be plausible and conservative: hours/week saved and USD/month saved should be defensible ranges, not fantasy.
+- 3 to 5 opportunities. Pick ONE as the recommended first project — smallest scope, fastest visible win.
+- If the user-entered pain points are thin, infer conservatively from industry + website notes, and say what you assumed.
+
+Respond ONLY with a single valid JSON object, no markdown fences, in this exact shape:
+{
+  "opportunities": [
+    { "name": "", "whatItDoes": "", "whyThisBusiness": "", "hoursSavedPerWeek": "2-4", "usdSavedPerMonth": "300-600", "stack": "n8n + Claude API" }
+  ],
+  "recommendedFirstProject": { "name": "", "reason": "", "scopeOneLiner": "", "suggestedOneOffFeeUsd": 0, "suggestedMonthlyRetainerUsd": 0 },
+  "assumptions": [""]
+}`;
+
+async function generateAudit(){
+  const p = P(); if(!p) return;
+  const btn = $('#auditbtn'); btn.disabled = true; btn.textContent = 'GENERATING…';
+  try{
+    const user = `Prospect:
+Business: ${p.name}
+Industry: ${p.industry||'unknown'}
+Website: ${p.website||'none provided'}
+Contact: ${p.contact||'unknown'}
+Pain points entered by operator: ${p.painPoints||'(none entered — infer conservatively)'}
+Notes: ${p.notes||'(none)'}
+
+Generate the audit JSON now.`;
+    const audit = await claudeJSON({ system: AUDIT_SYSTEM, messages:[{role:'user', content:user}], max_tokens:2500 });
+    p.audit = { data: audit, generatedAt: now() };
+    if (p.stage === 'audit_booked') p.stage = 'audit_delivered';
+    drawerTab='audit'; markDirty(); renderDrawer();
+  }catch(e){
+    $('#auditerr').innerHTML = '<div class="banner err">Audit generation failed: '+esc(e.message)+'</div>';
+  }finally{ btn.disabled=false; btn.textContent='GENERATE AUDIT'; }
+}
+
+function auditOnePager(p){
+  if (!p.audit) return '';
+  const a = p.audit.data;
+  let t = 'FREE AUTOMATION AUDIT — ' + p.name + '\nPrepared ' + fmtDate(p.audit.generatedAt) + '\n' + '='.repeat(50) + '\n\n';
+  (a.opportunities||[]).forEach((o,i)=>{
+    t += (i+1)+'. '+o.name+'\n   What: '+o.whatItDoes+'\n   Why '+p.name+': '+o.whyThisBusiness
+      +'\n   Time saved: ~'+o.hoursSavedPerWeek+' hrs/week   Est. value: $'+o.usdSavedPerMonth+'/month\n   Stack: '+o.stack+'\n\n';
+  });
+  const r = a.recommendedFirstProject||{};
+  t += 'RECOMMENDED FIRST PROJECT: '+(r.name||'')+'\n'+(r.reason||'')+'\nScope: '+(r.scopeOneLiner||'')
+    +'\nInvestment: '+fmtUSD(r.suggestedOneOffFeeUsd)+' one-off'
+    +(r.suggestedMonthlyRetainerUsd?(' + '+fmtUSD(r.suggestedMonthlyRetainerUsd)+'/mo support'):'')+'\n';
+  if ((a.assumptions||[]).filter(Boolean).length) t += '\nAssumptions: '+a.assumptions.join('; ')+'\n';
+  return t;
+}
+
+function renderDrawerAudit(p){
+  const el = $('#dsec-audit');
+  const hasPain = (p.painPoints||'').trim().length > 0;
+  el.innerHTML = `
+    <p class="small dim">The Specificity Engine turns entered pain points into a non-generic free audit — 3–5 opportunities named for this business, plausible savings, one recommended first project.</p>
+    ${hasPain?'':'<div class="banner">No pain points entered on the Details tab — the audit will be weaker. Specificity converts; generic does not.</div>'}
+    <div style="margin:10px 0;display:flex;gap:8px">
+      <button class="primary" id="auditbtn" onclick="generateAudit()">${p.audit?'REGENERATE AUDIT':'GENERATE AUDIT'}</button>
+      ${p.audit?'<button onclick="copyAudit()">COPY ONE-PAGER</button><button onclick="downloadAudit()">DOWNLOAD .TXT</button>':''}
+    </div>
+    <div id="auditerr"></div>
+    ${p.audit?'<pre class="doc">'+esc(auditOnePager(p))+'</pre><p class="tiny dim mono">generated '+fmtDate(p.audit.generatedAt)+' — stored on prospect record</p>':''}`;
+}
+function copyAudit(){ navigator.clipboard.writeText(auditOnePager(P())).then(()=>{}); }
+function downloadAudit(){
+  const p = P();
+  const blob = new Blob([auditOnePager(p)],{type:'text/plain'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'audit-'+p.name.replace(/\W+/g,'-').toLowerCase()+'.txt'; a.click();
+}
+
+/* ---------------- Proposal & contract ---------------- */
+
+const PROPOSAL_SYSTEM = `You are the proposal engine inside AgencyForge, the ops console of a one-person AI automation agency (SA-based, bills in USD).
+
+Given a delivered audit and discovery-call notes, produce a tight proposal. Rules:
+- Scope only what the discovery notes and audit support. No padding, no vague deliverables.
+- Deliverables must be concrete and testable ("Quote follow-up automation live in n8n, handling X"), 3–7 items.
+- Timeline in weeks, realistic for a solo operator.
+- One-off fee + optional monthly retainer, in USD. Anchor to the audit's recommended figures if present, adjust for scope.
+- Plain, confident language. No hype.
+
+Respond ONLY with a single valid JSON object, no markdown fences, in this exact shape:
+{
+  "title": "",
+  "scopeSummary": "",
+  "deliverables": [""],
+  "timelineWeeks": 0,
+  "milestones": [ { "title": "", "week": 1 } ],
+  "oneOffFeeUsd": 0,
+  "monthlyRetainerUsd": 0,
+  "retainerScope": "",
+  "assumptions": [""]
+}`;
+
+async function generateProposal(){
+  const p = P(); if(!p) return;
+  const notes = $('#disc-notes').value; p.discoveryNotes = notes; markDirty();
+  const btn = $('#propbtn'); btn.disabled=true; btn.textContent='GENERATING…';
+  try{
+    const user = `Prospect: ${p.name} (${p.industry||'unknown industry'})
+Pain points: ${p.painPoints||'(none)'}
+Delivered audit:
+${p.audit ? auditOnePager(p) : '(no audit on record — scope from discovery notes alone)'}
+Discovery call notes:
+${notes||'(none entered)'}
+
+Generate the proposal JSON now.`;
+    const prop = await claudeJSON({ system: PROPOSAL_SYSTEM, messages:[{role:'user',content:user}], max_tokens:2500 });
+    p.proposal = Object.assign({ status:'draft', generatedAt: now() }, prop);
+    drawerTab='proposal'; markDirty(); renderDrawer();
+  }catch(e){
+    $('#properr').innerHTML = '<div class="banner err">Proposal generation failed: '+esc(e.message)+'</div>';
+  }finally{ btn.disabled=false; btn.textContent = p.proposal?'REGENERATE':'GENERATE PROPOSAL'; }
+}
+
+function proposalText(p){
+  const pr = p.proposal; if(!pr) return '';
+  let t = 'PROPOSAL — '+(pr.title||p.name)+'\nFor: '+p.name+'   ·   '+fmtDate(pr.generatedAt)+'\n'+'='.repeat(50)
+    +'\n\nSCOPE\n'+(pr.scopeSummary||'')+'\n\nDELIVERABLES\n';
+  (pr.deliverables||[]).forEach((d,i)=>{ t+='  '+(i+1)+'. '+d+'\n'; });
+  t += '\nTIMELINE: '+(pr.timelineWeeks||'?')+' weeks\n';
+  (pr.milestones||[]).forEach(m=>{ t+='  wk'+m.week+' — '+m.title+'\n'; });
+  t += '\nINVESTMENT\n  One-off: '+fmtUSD(pr.oneOffFeeUsd)+'  ('+zarLine(pr.oneOffFeeUsd)+')\n';
+  if (pr.monthlyRetainerUsd) t += '  Retainer: '+fmtUSD(pr.monthlyRetainerUsd)+'/mo  ('+zarLine(pr.monthlyRetainerUsd)+'/mo)\n  Retainer scope: '+(pr.retainerScope||'')+'\n';
+  if ((pr.assumptions||[]).filter(Boolean).length) t += '\nASSUMPTIONS\n  - '+pr.assumptions.join('\n  - ')+'\n';
+  return t;
+}
+
+function renderDrawerProposal(p){
+  const el = $('#dsec-proposal');
+  const pr = p.proposal;
+  el.innerHTML = `
+    <label>Discovery call notes (feeds the proposal engine)</label>
+    <textarea id="disc-notes" rows="4">${esc(p.discoveryNotes||'')}</textarea>
+    <div style="margin:10px 0;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="primary" id="propbtn" onclick="generateProposal()">${pr?'REGENERATE':'GENERATE PROPOSAL'}</button>
+      ${pr?`<button onclick="copyProposal()">COPY</button>
+      <button onclick="markProposalSent()" ${pr.status!=='draft'?'disabled':''}>MARK SENT</button>
+      <button onclick="sendForSignature()">SEND FOR E-SIGNATURE</button>
+      <button class="primary" onclick="markSigned()" ${pr.status==='signed'?'disabled':''}>MARK SIGNED → PROJECT</button>`:''}
+    </div>
+    <div id="properr"></div>
+    ${pr?`
+    <div class="f3">
+      <div><label>One-off fee (USD)</label><input id="pr-fee" type="number" value="${Number(pr.oneOffFeeUsd||0)}"></div>
+      <div><label>Monthly retainer (USD)</label><input id="pr-ret" type="number" value="${Number(pr.monthlyRetainerUsd||0)}"></div>
+      <div><label>Status</label><input value="${esc(pr.status)}" disabled></div>
+    </div>
+    <p class="tiny dim mono">value used in forecast: ${fmtUSD(dealValue(p))} (${zarLine(dealValue(p))}) — one-off + 6-mo retainer horizon</p>
+    <pre class="doc" style="margin-top:10px">${esc(proposalText(p))}</pre>`:''}`;
+  if (pr){
+    el.querySelector('#pr-fee').addEventListener('input', e=>{ pr.oneOffFeeUsd = Number(e.target.value||0); markDirty(); });
+    el.querySelector('#pr-ret').addEventListener('input', e=>{ pr.monthlyRetainerUsd = Number(e.target.value||0); markDirty(); });
+    el.querySelector('#disc-notes').addEventListener('input', e=>{ p.discoveryNotes = e.target.value; markDirty(); });
+  } else {
+    el.querySelector('#disc-notes').addEventListener('input', e=>{ p.discoveryNotes = e.target.value; markDirty(); });
+  }
+}
+function copyProposal(){ navigator.clipboard.writeText(proposalText(P())); }
+function markProposalSent(){
+  const p = P(); if(!p||!p.proposal) return;
+  p.proposal.status = 'sent'; p.proposal.sentAt = now();
+  if (!['won','retainer'].includes(p.stage)) p.stage = 'proposal_sent';
+  markDirty(); renderDrawer();
+}
+async function sendForSignature(){
+  const p = P(); if(!p||!p.proposal) return;
+  const res = await callStub('/api/integrations/esign/create', {
+    proposalId: p.id, clientName: p.contact||p.name, clientEmail: p.email, documentHtml: '<pre>'+esc(proposalText(p))+'</pre>'
+  });
+  $('#properr').innerHTML = res.stubbed
+    ? '<div class="banner">CONNECT AN E-SIGNATURE PROVIDER TO ROUTE SIGNING LINKS — '+esc(res.message||'')+'<br>Meanwhile: mark signed manually once countersigned.</div>'
+    : (res.ok ? '<div class="banner">Signing link created: '+esc(res.data.signingUrl||'')+'</div>' : '<div class="banner err">'+esc(res.error||'failed')+'</div>');
+}
+function markSigned(){
+  const p = P(); if(!p||!p.proposal) return;
+  p.proposal.status = 'signed'; p.proposal.signedAt = now();
+  p.stage = Number(p.proposal.monthlyRetainerUsd||0) > 0 ? 'retainer' : 'won';
+  if (!S.projects.some(pr=>pr.prospectId===p.id)) createProjectFromProspect(p);
+  markDirty(); renderDrawer();
+}
+
+/* ---------------- Outreach (drawer side) ---------------- */
+
+function mergeFields(tpl, p){
+  const firstPain = (p.painPoints||'').split(/\n|;|\./)[0].trim() || 'your manual admin workload';
+  return String(tpl||'')
+    .replace(/{{\s*business\s*}}/g, p.name||'your business')
+    .replace(/{{\s*contact\s*}}/g, p.contact||'there')
+    .replace(/{{\s*industry\s*}}/g, p.industry||'your industry')
+    .replace(/{{\s*pain_point\s*}}/g, firstPain)
+    .replace(/{{\s*me\s*}}/g, 'Somila');
+}
+
+function renderDrawerOutreach(p){
+  const el = $('#dsec-outreach');
+  const o = p.outreach || (p.outreach = {sequenceId:null, startedAt:null, events:[]});
+  const seq = S.sequences.find(s=>s.id===o.sequenceId);
+  const gated = !canOutreach(p);
+  el.innerHTML = `
+    ${gated?'<div class="banner err">GATED — score below threshold and no override logged. Log an override above to start outreach.</div>':''}
+    <div class="f2">
+      <div><label>Sequence</label>
+        <select id="o-seq" ${gated?'disabled':''}>
+          <option value="">— none —</option>
+          ${S.sequences.map(s=>`<option value="${s.id}" ${o.sequenceId===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}
+        </select></div>
+      <div><label>Started</label><input value="${o.startedAt?fmtDate(o.startedAt):'not started'}" disabled></div>
+    </div>
+    <div style="margin:10px 0;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="primary" onclick="startSequence()" ${gated||!o.sequenceId&&!S.sequences.length?'disabled':''} ${o.startedAt?'disabled':''}>START SEQUENCE</button>
+      <button onclick="logEvent('touch')" ${gated?'disabled':''}>LOG TOUCH</button>
+      <button onclick="logEvent('open')">LOG OPEN</button>
+      <button onclick="logEvent('reply')">LOG REPLY</button>
+      <button class="danger" onclick="logEvent('killed');P().stage='lost';markDirty();renderDrawer()">KILL LEAD</button>
+    </div>
+    ${killSuggested(p)?'<div class="banner err">KILL RULE TRIGGERED — '+S.settings.killAfterTouches+'+ touches, no reply, '+S.settings.killAfterDaysSilent+'+ days silent.</div>':''}
+    ${seq && o.startedAt ? renderDueSteps(p, seq) : ''}
+    <h3 style="margin:14px 0 6px">Event log</h3>
+    <div>${(o.events||[]).slice().reverse().map(e=>`<div class="logline"><b>${e.type.toUpperCase()}</b> ${e.step!=null?('step '+(e.step+1)+' ('+esc(e.channel||'')+')'):''} — ${fmtDate(e.at)} ${e.note?('— '+esc(e.note)):''}</div>`).join('') || '<span class="dim small">no events</span>'}</div>
+    <div id="o-banner"></div>`;
+  el.querySelector('#o-seq').addEventListener('change', e=>{ o.sequenceId = e.target.value||null; markDirty(); renderDrawer(); });
+}
+function startSequence(){
+  const p = P(); const o = p.outreach;
+  if (!o.sequenceId){ o.sequenceId = S.sequences[0] && S.sequences[0].id; }
+  if (!o.sequenceId) return;
+  o.startedAt = now(); markDirty(); renderDrawer();
+}
+function renderDueSteps(p, seq){
+  const o = p.outreach;
+  const elapsed = days(Date.now() - new Date(o.startedAt).getTime());
+  const doneSteps = new Set((o.events||[]).filter(e=>e.type==='touch'&&e.step!=null).map(e=>e.step));
+  return '<h3 style="margin:14px 0 6px">Sequence steps</h3>' + seq.steps.map((st,i)=>{
+    const due = elapsed >= st.day;
+    const done = doneSteps.has(i);
+    return `<div class="duecard">
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="mono tiny ${done?'green':due?'amber':'dim'}">${done?'SENT':due?'DUE':'DAY '+st.day}</span>
+        <b class="small">${st.channel.toUpperCase()}</b>
+        <span class="small dim">${esc(st.subject||'')}</span>
+        <div style="flex:1"></div>
+        ${!done?`<button onclick="previewStep(${i})">PREVIEW</button><button class="primary" onclick="sendStep(${i})" ${!canOutreach(p)?'disabled':''}>SEND / LOG</button>`:''}
+      </div>
+      <div id="preview-${i}"></div>
+    </div>`;
+  }).join('');
+}
+function previewStep(i){
+  const p = P(); const seq = S.sequences.find(s=>s.id===p.outreach.sequenceId); const st = seq.steps[i];
+  $('#preview-'+i).innerHTML = '<pre class="doc" style="margin-top:8px">'+esc((st.subject?('SUBJECT: '+mergeFields(st.subject,p)+'\n\n'):'')+mergeFields(st.template,p))+'</pre>';
+}
+async function sendStep(i){
+  const p = P(); const seq = S.sequences.find(s=>s.id===p.outreach.sequenceId); const st = seq.steps[i];
+  let res, channelNote='';
+  if (st.channel === 'email') res = await callStub('/api/integrations/resend/send', {to:p.email, subject:mergeFields(st.subject,p), html:'<pre>'+esc(mergeFields(st.template,p))+'</pre>'});
+  else if (st.channel === 'sms') res = await callStub('/api/integrations/twilio/sms', {to:p.phone, body:mergeFields(st.template,p)});
+  else res = { stubbed:true, message:'LinkedIn touches are manual — copy the preview text and send it, then this logs the touch.' };
+  if (res.stubbed) channelNote = 'stub — logged manually. ' + (res.message||'');
+  p.outreach.events.push({type:'touch', step:i, channel:st.channel, at: now(), note: channelNote?('['+st.channel+' stub] sent manually'):''});
+  if (p.stage === 'cold') p.stage = 'contacted';   // auto-advance on first touch
+  markDirty(); renderDrawer();
+  if (res.stubbed) $('#o-banner').innerHTML = '<div class="banner">CONNECT '+(st.channel==='email'?'RESEND':st.channel==='sms'?'TWILIO':'LINKEDIN')+' TO AUTOMATE THIS CHANNEL — touch logged manually. '+esc(res.message||'')+'</div>';
+}
+function logEvent(type){
+  const p = P();
+  (p.outreach.events ||= []).push({type, at: now(), note:''});
+  if (type==='touch' && p.stage==='cold') p.stage='contacted';
+  markDirty(); renderDrawer();
+}
+/* ---------------- Outreach view (global) ---------------- */
+
+function renderOutreach(){
+  // due & active list
+  const due = [];
+  for (const p of S.prospects){
+    const o = p.outreach; if(!o||!o.startedAt) continue;
+    if (['won','lost','retainer'].includes(p.stage)) continue;
+    const seq = S.sequences.find(s=>s.id===o.sequenceId); if(!seq) continue;
+    const elapsed = days(Date.now() - new Date(o.startedAt).getTime());
+    const doneSteps = new Set((o.events||[]).filter(e=>e.type==='touch'&&e.step!=null).map(e=>e.step));
+    const next = seq.steps.findIndex((st,i)=>!doneSteps.has(i));
+    if (next === -1){ due.push({p, label:'sequence complete — awaiting reply or kill', urgent:killSuggested(p)}); continue; }
+    const st = seq.steps[next];
+    due.push({p, label: (elapsed>=st.day?'DUE':'day '+st.day)+' — step '+(next+1)+' ('+st.channel+')', urgent: elapsed>=st.day, step:next});
+  }
+  $('#duelist').innerHTML = due.length ? due.map(d=>`
+    <div class="duecard" style="cursor:pointer" onclick="openDrawer('${d.p.id}','outreach')">
+      <b class="small">${esc(d.p.name)}</b>
+      <span class="mono tiny ${d.urgent?'amber':'dim'}" style="margin-left:8px">${d.label}</span>
+      ${killSuggested(d.p)?'<span class="pill bad" style="margin-left:6px">KILL RULE</span>':''}
+    </div>`).join('') : '<div class="dim small mono card">No active sequences. Start one from a prospect\'s OUTREACH tab.</div>';
+
+  // sequence editor
+  $('#seqlist').innerHTML = S.sequences.map(seq=>`
+    <div class="card" style="margin-bottom:10px">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+        <input value="${esc(seq.name)}" style="flex:1;font-weight:600" onchange="renameSeq('${seq.id}',this.value)">
+        <button onclick="addStep('${seq.id}')">+ STEP</button>
+        <button class="danger" onclick="delSeq('${seq.id}')">✕</button>
+      </div>
+      <div class="tiny dim mono" style="margin-bottom:6px">merge fields: {{business}} {{contact}} {{industry}} {{pain_point}} {{me}}</div>
+      ${seq.steps.map((st,i)=>`
+        <div class="steprow">
+          <input type="number" min="0" value="${st.day}" title="day offset" onchange="editStep('${seq.id}',${i},'day',Number(this.value))">
+          <select onchange="editStep('${seq.id}',${i},'channel',this.value)">
+            ${['email','sms','linkedin'].map(c=>`<option ${st.channel===c?'selected':''}>${c}</option>`).join('')}
+          </select>
+          <div>
+            ${st.channel!=='linkedin'?`<input placeholder="subject" value="${esc(st.subject||'')}" style="margin-bottom:4px" onchange="editStep('${seq.id}',${i},'subject',this.value)">`:''}
+            <textarea rows="3" onchange="editStep('${seq.id}',${i},'template',this.value)">${esc(st.template)}</textarea>
+          </div>
+          <button class="danger" onclick="delStep('${seq.id}',${i})">✕</button>
+        </div>`).join('')}
+    </div>`).join('');
+}
+function addSequence(){ S.sequences.push({id:uid(), name:'New sequence', steps:[{day:0,channel:'email',subject:'',template:''}]}); markDirty(); renderOutreach(); }
+function renameSeq(id,v){ const s=S.sequences.find(x=>x.id===id); if(s){s.name=v;markDirty();} }
+function delSeq(id){ if(!confirm('Delete sequence?'))return; S.sequences=S.sequences.filter(s=>s.id!==id); markDirty(); renderOutreach(); }
+function addStep(id){ const s=S.sequences.find(x=>x.id===id); const last=s.steps[s.steps.length-1]; s.steps.push({day:(last?last.day+3:0),channel:'email',subject:'',template:''}); markDirty(); renderOutreach(); }
+function editStep(id,i,k,v){ const s=S.sequences.find(x=>x.id===id); s.steps[i][k]=v; markDirty(); }
+function delStep(id,i){ const s=S.sequences.find(x=>x.id===id); s.steps.splice(i,1); markDirty(); renderOutreach(); }
+
+/* ---------------- Projects ---------------- */
+
+function createProjectFromProspect(p){
+  const pr = p.proposal || {};
+  S.projects.push({
+    id: uid(), prospectId: p.id, name: (pr.title || ('Project — '+p.name)),
+    client: p.name, status:'active',
+    oneOffFeeUsd: Number(pr.oneOffFeeUsd||0), retainerUsd: Number(pr.monthlyRetainerUsd||0),
+    feeCollected: false,
+    scope: pr.scopeSummary || '',
+    stack: [],
+    milestones: (pr.milestones||[]).map(m=>({title:m.title, week:m.week, done:false})),
+    tasks: (pr.deliverables||[]).map(d=>({title:d, done:false})),
+    contactLog: [], buildLog:'', createdAt: now()
+  });
+}
+function addProject(){
+  S.projects.push({ id:uid(), prospectId:null, name:'New project', client:'', status:'active',
+    oneOffFeeUsd:0, retainerUsd:0, feeCollected:false, scope:'', stack:[], milestones:[], tasks:[], contactLog:[], buildLog:'', createdAt: now() });
+  markDirty(); renderProjects();
+}
+const STACK_OPTIONS = ['n8n','Make','Zapier','Claude API','Custom code','GPT wrapper','Airtable','Sheets','Whatsapp API','Other'];
+function renderProjects(){
+  const el = $('#projectlist');
+  $('#noprojects').style.display = S.projects.length ? 'none' : '';
+  el.innerHTML = S.projects.map(pr=>`
+    <div class="card">
+      <div style="display:flex;gap:8px;align-items:center">
+        <input value="${esc(pr.name)}" style="flex:1;font-weight:600" onchange="editProj('${pr.id}','name',this.value)">
+        <select onchange="editProj('${pr.id}','status',this.value)">
+          ${['active','delivered','retainer','paused','cancelled'].map(s=>`<option ${pr.status===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+        <button class="danger" onclick="delProj('${pr.id}')">✕</button>
+      </div>
+      <div class="tiny dim mono" style="margin:4px 0 8px">${esc(pr.client||'')} · started ${fmtDate(pr.createdAt)}</div>
+      <div class="f3">
+        <div><label>One-off fee (USD)</label><input type="number" value="${pr.oneOffFeeUsd}" onchange="editProj('${pr.id}','oneOffFeeUsd',Number(this.value))"></div>
+        <div><label>Retainer (USD/mo)</label><input type="number" value="${pr.retainerUsd}" onchange="editProj('${pr.id}','retainerUsd',Number(this.value))"></div>
+        <div><label>Fee collected</label><select onchange="editProj('${pr.id}','feeCollected',this.value==='1')"><option value="0" ${!pr.feeCollected?'selected':''}>no</option><option value="1" ${pr.feeCollected?'selected':''}>yes</option></select></div>
+      </div>
+      <div class="tiny dim mono">${fmtUSD(pr.oneOffFeeUsd)} (${zarLine(pr.oneOffFeeUsd)})${pr.retainerUsd?(' + '+fmtUSD(pr.retainerUsd)+'/mo ('+zarLine(pr.retainerUsd)+'/mo)'):''}</div>
+      <label>Scope</label><textarea rows="2" onchange="editProj('${pr.id}','scope',this.value)">${esc(pr.scope)}</textarea>
+      <label>Automation stack</label>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px">
+        ${STACK_OPTIONS.map(s=>`<button class="${(pr.stack||[]).includes(s)?'primary':''}" style="padding:2px 7px;font-size:10px" onclick="toggleStack('${pr.id}','${s}')">${s}</button>`).join('')}
+      </div>
+      <label>Milestones / tasks</label>
+      ${(pr.milestones||[]).map((m,i)=>`<div class="logline"><input type="checkbox" ${m.done?'checked':''} onchange="toggleMs('${pr.id}',${i})"> wk${m.week||'?'} — ${esc(m.title)}</div>`).join('')}
+      ${(pr.tasks||[]).map((t,i)=>`<div class="logline"><input type="checkbox" ${t.done?'checked':''} onchange="toggleTask('${pr.id}',${i})"> ${esc(t.title)}</div>`).join('')}
+      <div style="display:flex;gap:6px;margin:6px 0">
+        <input id="task-${pr.id}" placeholder="add task / milestone" style="flex:1">
+        <button onclick="addTask('${pr.id}')">ADD</button>
+      </div>
+      <label>Client contact log</label>
+      ${(pr.contactLog||[]).slice().reverse().map(c=>`<div class="logline">${fmtDate(c.at)} — ${esc(c.note)}</div>`).join('')}
+      <div style="display:flex;gap:6px;margin:6px 0">
+        <input id="clog-${pr.id}" placeholder="log a client contact" style="flex:1">
+        <button onclick="addClog('${pr.id}')">LOG</button>
+      </div>
+      <label>Build log (what was actually built — case-study / knowledge base reuse)</label>
+      <textarea rows="3" onchange="editProj('${pr.id}','buildLog',this.value)">${esc(pr.buildLog)}</textarea>
+    </div>`).join('');
+}
+function proj(id){ return S.projects.find(p=>p.id===id); }
+function editProj(id,k,v){ const p=proj(id); if(p){p[k]=v; markDirty(); if(k==='status'||k==='oneOffFeeUsd'||k==='retainerUsd'||k==='feeCollected') renderRevenue();} }
+function delProj(id){ if(!confirm('Delete project?'))return; S.projects=S.projects.filter(p=>p.id!==id); markDirty(); renderProjects(); renderRevenue(); }
+function toggleStack(id,s){ const p=proj(id); p.stack ||= []; const i=p.stack.indexOf(s); i>=0?p.stack.splice(i,1):p.stack.push(s); markDirty(); renderProjects(); }
+function toggleMs(id,i){ const p=proj(id); p.milestones[i].done=!p.milestones[i].done; markDirty(); }
+function toggleTask(id,i){ const p=proj(id); p.tasks[i].done=!p.tasks[i].done; markDirty(); }
+function addTask(id){ const el=$('#task-'+id); if(!el.value.trim())return; proj(id).tasks.push({title:el.value.trim(),done:false}); markDirty(); renderProjects(); }
+function addClog(id){ const el=$('#clog-'+id); if(!el.value.trim())return; proj(id).contactLog.push({note:el.value.trim(),at:now()}); markDirty(); renderProjects(); }
+
+/* ---------------- Revenue ---------------- */
+
+function renderRevenue(){
+  const live = S.projects.filter(p=>p.status!=='cancelled');
+  const oneOffBooked = live.reduce((a,p)=>a+Number(p.oneOffFeeUsd||0),0);
+  const oneOffCollected = live.filter(p=>p.feeCollected).reduce((a,p)=>a+Number(p.oneOffFeeUsd||0),0);
+  const mrr = live.filter(p=>['active','retainer','delivered'].includes(p.status)).reduce((a,p)=>a+Number(p.retainerUsd||0),0);
+  const pipeline = S.prospects.filter(p=>!['won','lost','retainer'].includes(p.stage));
+  const forecast = pipeline.reduce((a,p)=>a + dealValue(p)*(S.settings.stageProbabilities[p.stage]||0), 0);
+  const monthlyCostsZar = S.costs.filter(c=>c.monthly).reduce((a,c)=>a+Number(c.amountZar||0),0);
+  const onceCostsZar = S.costs.filter(c=>!c.monthly).reduce((a,c)=>a+Number(c.amountZar||0),0);
+  const mrrZar = mrr * S.settings.fxRate;
+  const margin = mrrZar - monthlyCostsZar;
+  const marginPct = mrrZar>0 ? Math.round(margin/mrrZar*100) : 0;
+
+  $('#revstats').innerHTML = `
+    <div class="stat"><div class="lbl">One-off booked / collected</div><div class="val">${fmtUSD(oneOffCollected)} <span class="dim" style="font-size:13px">/ ${fmtUSD(oneOffBooked)}</span></div><div class="zar">${zarLine(oneOffCollected)}</div></div>
+    <div class="stat"><div class="lbl">MRR (retainers)</div><div class="val amber">${fmtUSD(mrr)}</div><div class="zar">${zarLine(mrr)}</div></div>
+    <div class="stat"><div class="lbl">Pipeline forecast (weighted)</div><div class="val">${fmtUSD(Math.round(forecast))}</div><div class="zar">${zarLine(Math.round(forecast))}</div></div>
+    <div class="stat"><div class="lbl">Monthly cost base (ZAR)</div><div class="val">${fmtZAR(monthlyCostsZar)}</div><div class="zar">once-off: ${fmtZAR(onceCostsZar)}</div></div>
+    <div class="stat"><div class="lbl">Arbitrage margin (MRR ZAR − costs)</div><div class="val ${margin>=0?'green':'red'}">${fmtZAR(Math.round(margin))}</div><div class="zar">${marginPct}% of MRR — USD in, ZAR out</div></div>`;
+
+  $('#forecastrows').innerHTML = pipeline.sort((a,b)=>dealValue(b)*(S.settings.stageProbabilities[b.stage]||0)-dealValue(a)*(S.settings.stageProbabilities[a.stage]||0))
+    .map(p=>{ const pr=S.settings.stageProbabilities[p.stage]||0; return `<tr style="cursor:pointer" onclick="openDrawer('${p.id}')">
+      <td>${esc(p.name)}</td><td class="mono small">${STAGE_LABEL[p.stage]}</td>
+      <td class="mono">${fmtUSD(dealValue(p))}</td><td class="mono">${Math.round(pr*100)}%</td>
+      <td class="mono amber">${fmtUSD(Math.round(dealValue(p)*pr))}</td></tr>`; }).join('')
+    || '<tr><td colspan="5" class="dim small">no active pipeline</td></tr>';
+
+  $('#costrows').innerHTML = S.costs.map(c=>`<tr>
+    <td>${esc(c.label)}</td><td class="mono">${fmtZAR(c.amountZar)}</td><td class="mono small">${c.monthly?'monthly':'once'}</td>
+    <td><button class="ghost danger" onclick="delCost('${c.id}')">✕</button></td></tr>`).join('')
+    || '<tr><td colspan="4" class="dim small">no costs logged — margin shown against zero base</td></tr>';
+}
+function addCost(){
+  const label=$('#costlabel').value.trim(), amt=Number($('#costamt').value||0);
+  if(!label||!amt) return;
+  S.costs.push({id:uid(), label, amountZar:amt, monthly:$('#costmonthly').value==='1', at:now()});
+  $('#costlabel').value=''; $('#costamt').value='';
+  markDirty(); renderRevenue();
+}
+function delCost(id){ S.costs=S.costs.filter(c=>c.id!==id); markDirty(); renderRevenue(); }
+
+/* ---------------- Settings ---------------- */
+
+function renderSettings(){
+  $('#s-fx').value = S.settings.fxRate;
+  $('#s-threshold').value = S.settings.scoreThreshold;
+  $('#s-hot').value = S.settings.hotLeadScore;
+  $('#s-killtouches').value = S.settings.killAfterTouches;
+  $('#s-killdays').value = S.settings.killAfterDaysSilent;
+
+  $('#weightrows').innerHTML = S.settings.scoringWeights.map((w,i)=>`
+    <div class="wrow">
+      <input value="${esc(w.label)}" onchange="S.settings.scoringWeights[${i}].label=this.value;markDirty()">
+      <input type="number" value="${w.weight}" onchange="S.settings.scoringWeights[${i}].weight=Number(this.value);markDirty();renderSettings()">
+      <button class="danger ghost" onclick="S.settings.scoringWeights.splice(${i},1);markDirty();renderSettings()">✕</button>
+    </div>`).join('');
+  const sum = S.settings.scoringWeights.reduce((a,w)=>a+Number(w.weight||0),0);
+  $('#weightsum').innerHTML = 'sum: <span class="'+(sum===100?'green':'amber')+'">'+sum+'</span>'+(sum!==100?' (auto-normalized in scoring, but 100 keeps it readable)':'');
+
+  $('#stageprobs').innerHTML = STAGES.map(([k,l])=>`
+    <div class="wrow" style="grid-template-columns:1fr 90px">
+      <span class="small">${l}</span>
+      <input type="number" step="0.01" min="0" max="1" value="${S.settings.stageProbabilities[k]}"
+        onchange="S.settings.stageProbabilities['${k}']=Number(this.value);markDirty();renderRevenue()">
+    </div>`).join('')
+    + `<div class="wrow" style="grid-template-columns:1fr 90px;margin-top:8px">
+      <span class="small">Default deal value (USD, pre-proposal)</span>
+      <input type="number" value="${S.settings.defaultDealValue}" onchange="S.settings.defaultDealValue=Number(this.value);markDirty();renderRevenue()">
+    </div>`;
+
+  $('#overridelog').innerHTML = S.overrides.slice().reverse().map(o=>
+    `<div class="logline"><b>${esc(o.name)}</b> — scored ${o.score} — "${esc(o.reason)}" — ${fmtDate(o.at)}</div>`).join('')
+    || '<span class="dim mono small">no gate overrides logged</span>';
+
+  if (MODE !== 'railway'){
+    $('#integrations').innerHTML = '<div class="banner">Preview mode — integration endpoints live on the Railway deployment.</div>';
+  }
+}
+['s-fx','s-threshold','s-hot','s-killtouches','s-killdays'].forEach(id=>{
+  document.addEventListener('DOMContentLoaded', ()=>{
+    $('#'+id).addEventListener('change', e=>{
+      const v = Number(e.target.value);
+      if (id==='s-fx'){ S.settings.fxRate=v; $('#fxrate').value=v; }
+      if (id==='s-threshold') S.settings.scoreThreshold=v;
+      if (id==='s-hot') S.settings.hotLeadScore=v;
+      if (id==='s-killtouches') S.settings.killAfterTouches=v;
+      if (id==='s-killdays') S.settings.killAfterDaysSilent=v;
+      markDirty(); renderAll();
+    });
+  });
+});
+function addWeight(){ S.settings.scoringWeights.push({id:uid(),label:'New criterion',weight:10}); markDirty(); renderSettings(); }
+
+async function loadIntegrationStatus(){
+  try{
+    const r = await fetch('/api/integrations/status'); const j = await r.json();
+    $('#integrations').innerHTML = Object.entries(j.integrations).map(([k,v])=>`
+      <div class="irow">
+        <span>${k}</span>
+        <span class="${v.wired?'green':v.keyPresent?'amber':'dim'}">${v.wired?'● LIVE':v.keyPresent?'◐ KEY SET, NOT WIRED':'○ STUB (501)'}</span>
+        <span class="dim tiny">${v.wired?'':'wire in server.js — see inline comments'}</span>
+      </div>`).join('');
+  }catch(e){}
+}
+
+/* ---------------- tabs, fx, init ---------------- */
+
+function renderAll(){
+  $('#fxrate').value = S.settings.fxRate;
+  renderKanban(); renderProspects(); renderOutreach(); renderProjects(); renderRevenue(); renderSettings();
+  if (drawerId && $('#drawerwrap').classList.contains('on')) renderDrawer();
+}
+
+document.addEventListener('DOMContentLoaded', async ()=>{
+  document.querySelectorAll('#tabs button').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('on'));
+      document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+      b.classList.add('on');
+      $('#v-'+b.dataset.v).classList.add('on');
+    });
+  });
+  $('#fxrate').addEventListener('change', e=>{
+    S.settings.fxRate = Number(e.target.value)||S.settings.fxRate;
+    markDirty(); renderAll();
+  });
+  document.addEventListener('keydown', e=>{
+    if (e.key==='Escape') closeDrawer();
+    if ((e.ctrlKey||e.metaKey) && e.key==='k'){ e.preventDefault(); openNewProspect(); }
+  });
+  await detectMode();
+  renderAll();
+});
+</script>
+</body>
+</html>

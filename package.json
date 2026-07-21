@@ -1,0 +1,15 @@
+{
+  "name": "agencyforge",
+  "version": "1.0.0",
+  "description": "AgencyForge — sales, delivery & ops console for a one-person AI automation agency. Part of the Forge suite.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
