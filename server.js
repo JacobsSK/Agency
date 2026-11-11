@@ -9,6 +9,9 @@
  *
  * ENVIRONMENT VARIABLES (Railway → Variables):
  *   ANTHROPIC_API_KEY     required for /api/claude in deployed mode
+ *   APP_PASSWORD          required — password for every /api route except /api/health
+ *   AI_LIMIT_PER_HOUR     optional — AI calls per visitor per hour (default 30)
+ *   AI_LIMIT_PER_DAY      optional — AI calls per day for the whole app (default 300)
  *   GOOGLE_PLACES_API_KEY optional — wire in the Places stub below
  *   RESEND_API_KEY        optional — wire in the Resend stub below
  *   TWILIO_ACCOUNT_SID    optional — wire in the Twilio stub below
@@ -22,10 +25,19 @@
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
+const security = require('./security');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// The AI call is fixed here on the server. Whatever model or reply length the
+// browser sends is ignored.
+const AI_MODEL = 'claude-sonnet-4-6';
+const AI_MAX_TOKENS = 2500;
+
+// App password on every /api route (except /api/health) + serves /auth.js.
+// Runs before the body is read, so strangers can't even upload data.
+security.install(app);
 app.use(express.json({ limit: '10mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -92,7 +104,7 @@ app.put('/api/state', (req, res) => {
 /* Claude proxy — frontend never sees the API key                      */
 /* ------------------------------------------------------------------ */
 
-app.post('/api/claude', async (req, res) => {
+app.post('/api/claude', security.aiLimit, async (req, res) => {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) {
     return res.status(503).json({
@@ -100,6 +112,8 @@ app.post('/api/claude', async (req, res) => {
       message: 'Set ANTHROPIC_API_KEY in Railway → Variables to enable the Claude proxy.'
     });
   }
+  const body = security.lockedClaudeBody(req.body, { model: AI_MODEL, maxTokens: AI_MAX_TOKENS });
+  if (!body) return res.status(400).json({ error: 'bad_request', message: 'messages[] is required.' });
   try {
     const upstream = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
@@ -108,7 +122,7 @@ app.post('/api/claude', async (req, res) => {
         'x-api-key': key,
         'anthropic-version': '2023-06-01'
       },
-      body: JSON.stringify(req.body)
+      body: JSON.stringify(body)
     });
     const data = await upstream.json();
     res.status(upstream.status).json(data);
